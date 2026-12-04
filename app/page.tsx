@@ -1,69 +1,164 @@
-import Image from "next/image";
+import { Suspense } from "react";
+import Link from "next/link";
+import { connection } from "next/server";
+import AppShell from "@/components/AppShell";
+import AskMeetingsCard from "@/components/AskMeetingsCard";
+import SampleBadge from "@/components/SampleBadge";
+import MeetingsExplorer from "@/components/MeetingsExplorer";
+import {
+  BookmarkIcon,
+  ListChecksIcon,
+  MicIcon,
+  SparklesIcon,
+  TabIcon,
+} from "@/components/Icons";
+import { sampleMeetings } from "@/lib/sample-data";
+import { listMeetings } from "@/lib/meetings-store";
 
-export default function Home() {
+export default function DashboardPage() {
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <AppShell>
+      {/* SaaS Hero Banner */}
+      <div className="relative overflow-hidden rounded-3xl border border-navy-800 bg-gradient-to-br from-navy-950 via-navy-900 to-navy-800 p-7 text-white shadow-lg md:p-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -top-24 -right-24 h-72 w-72 rounded-full bg-vx-cyan-400/15 blur-3xl"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+        <div className="relative flex flex-wrap items-center justify-between gap-6">
+          <div className="max-w-xl">
+            <div className="inline-flex items-center gap-2 rounded-full border border-vx-teal-500/30 bg-vx-teal-500/10 px-3 py-1 text-xs font-medium text-vx-cyan-400">
+              <SparklesIcon className="h-3.5 w-3.5" />
+              <span>Zero-install live meeting intelligence</span>
+            </div>
+            <h1 className="mt-3 text-3xl font-semibold tracking-tight text-white md:text-4xl">
+              Clean meeting notes the moment the call ends.
+            </h1>
+            <p className="mt-2 text-sm leading-relaxed text-slate-300 md:text-base">
+              Record from your microphone or a shared browser tab, stream live diarized speech-to-text, and share read-only notes before your next call starts.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3">
+            <Link
+              href="/record"
+              className="inline-flex items-center gap-2.5 rounded-2xl bg-gradient-to-r from-vx-teal-500 to-vx-cyan-400 px-6 py-3.5 text-sm font-semibold text-navy-950 shadow-md transition hover:scale-[1.01] hover:opacity-95"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+              <MicIcon className="h-4 w-4" />
+              <span>New Recording</span>
+            </Link>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </div>
+
+      <Suspense fallback={<p className="mt-8 text-sm text-slate-500">Loading your workspace…</p>}>
+        <SavedMeetingsSection />
+      </Suspense>
+
+      {/* Clearly labeled sample meetings */}
+      <div className="mt-12 border-t border-slate-200/80 pt-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-3">
+            <h2 className="text-base font-semibold text-slate-700">Reference examples</h2>
+            <SampleBadge text="Sample data" />
+          </div>
+          <span className="text-xs text-slate-400">Demo meetings for UI preview</span>
         </div>
-      </main>
-    </div>
+
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          {sampleMeetings.map((m) => {
+            const isTab = m.source === "Browser tab";
+            return (
+              <Link
+                key={m.id}
+                href={`/meetings/${m.id}`}
+                className="group rounded-2xl border border-slate-200/80 bg-white/80 p-5 shadow-xs transition hover:border-vx-teal-500/60 hover:bg-white hover:shadow-md"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                      {isTab ? <TabIcon className="h-4 w-4" /> : <MicIcon className="h-4 w-4" />}
+                    </span>
+                    <h3 className="font-semibold text-navy-900 group-hover:text-vx-teal-600">
+                      {m.title}
+                    </h3>
+                  </div>
+                </div>
+                <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600">{m.summary}</p>
+                <p className="mt-3 text-[11px] font-medium text-slate-400">
+                  {m.date} · {m.duration} · {m.source}
+                </p>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+async function SavedMeetingsSection() {
+  await connection();
+  const saved = await listMeetings();
+
+  const totalMeetings = saved.length;
+  const totalLines = saved.reduce((sum, m) => sum + m.transcript.length, 0);
+  const totalActions = saved.reduce((sum, m) => sum + m.actionItems.length, 0);
+  const totalHighlights = saved.reduce((sum, m) => sum + m.highlights.length, 0);
+
+  return (
+    <section className="mt-7">
+      {/* 4 Crisp SaaS Stat Cards */}
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Meetings</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-navy-900/5 text-navy-900">
+              <MicIcon className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-navy-900">{totalMeetings}</p>
+          <p className="mt-0.5 text-xs text-slate-400">Recorded in this workspace</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Transcript lines</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-vx-mint-50 text-vx-teal-600">
+              <SparklesIcon className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-vx-teal-600">{totalLines}</p>
+          <p className="mt-0.5 text-xs text-slate-400">Diarized &amp; timestamped</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Action items</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600">
+              <ListChecksIcon className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-indigo-600">{totalActions}</p>
+          <p className="mt-0.5 text-xs text-slate-400">Extracted from calls</p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Highlights</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+              <BookmarkIcon className="h-4 w-4" />
+            </span>
+          </div>
+          <p className="mt-2 text-3xl font-semibold tracking-tight text-amber-600">{totalHighlights}</p>
+          <p className="mt-0.5 text-xs text-slate-400">Bookmarked live moments</p>
+        </div>
+      </div>
+
+      <div className="mt-6">
+        <AskMeetingsCard hasSavedMeetings={saved.length > 0} />
+      </div>
+
+      <MeetingsExplorer meetings={saved} />
+    </section>
   );
 }

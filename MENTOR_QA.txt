@@ -1,0 +1,885 @@
+VINXA — MENTOR Q&A NOTES
+(Updated after every build step. Read these before talking to your mentor.)
+
+=====================================================================
+PHASE 0 — INSPECT AND PLAN
+=====================================================================
+
+MENTOR CHECK — QUESTIONS I MAY BE ASKED
+
+Q: Why did you choose Next.js?
+A: It gives us the website and the backend in one project. Vinxa uses it so
+   the secret API keys stay on the server.
+
+Q: Why not call the speech service straight from the browser?
+A: Anything in browser code can be seen by anyone, including secret keys.
+   The backend holds the key and passes the audio along.
+
+Q: Why did you plan the project before coding?
+A: The folder was empty, so we had to pick a stack and an order of work
+   first. We build the mandatory features before the extras.
+
+Q: Why store data without a login system?
+A: It's a hackathon, so we keep things simple. Share links use random
+   tokens, but this is not full user security.
+
+ONE-MINUTE EXPLANATION
+"Vinxa is a browser app that records a meeting from the mic or a shared tab.
+It streams the audio to a speech-to-text service through our backend and
+shows a live transcript. When we stop, an AI writes the summary, decisions
+and action items, and we make a private read-only share link. We're using
+Next.js with TypeScript and Tailwind, and we build it in small phases,
+starting with the UI."
+
+TERMS TO REMEMBER
+- Framework: a toolkit that gives your app a ready structure (Next.js).
+- Frontend: the part that runs in the user's browser.
+- Backend: the part that runs on a server and keeps secrets.
+- API route: a backend address the frontend can call.
+- Environment variable: a secret setting, like an API key, kept outside the code.
+
+WHAT TO SAY IF IT DOES NOT WORK
+"We started with an empty project. We planned the architecture first and
+built in phases. Features that need provider API keys are marked as blocked
+until we add the keys, and we don't show fake results."
+
+=====================================================================
+PHASE 1 — BUILD THE FRONTEND (sample data only, no real recording yet)
+=====================================================================
+
+MENTOR CHECK — QUESTIONS I MAY BE ASKED
+
+Q: What is a component?
+A: A component is a small, reusable piece of the screen, like a button or a
+   card. Vinxa has NotesView (shows summary, decisions, action items and
+   transcript) and Logo.
+
+Q: Why do we use reusable components?
+A: So we write something once and use it in many places. NotesView is used
+   on the owner's notes page AND the public share page, so both always look
+   the same and we fix bugs in one place.
+
+Q: What is state in React?
+A: State is the memory of a component. On the source screen, state remembers
+   whether you clicked Microphone or Browser tab, and the screen updates
+   when it changes. (See SourcePicker.tsx)
+
+Q: What is a responsive layout?
+A: A layout that adjusts to the screen size. On a laptop Vinxa shows a side
+   menu; on a small screen the side menu is hidden and a top bar appears.
+
+Q: What is the purpose of the dashboard?
+A: It's the home screen. It lists your past meetings and has the big "New
+   recording" button, so you can start or reopen notes quickly.
+
+Q: Why does the meeting data say "Sample data"?
+A: Recording and transcription are not built yet. We show demo content so
+   you can see the design, and we label it so nobody thinks it is real.
+
+ONE-MINUTE EXPLANATION
+"In this step I built the whole look of Vinxa using Next.js, TypeScript and
+Tailwind. There is a dashboard, a screen to choose Microphone or Browser
+tab, a recording screen, a notes page, and a read-only shared page. The
+meetings you see are clearly labelled sample data because the real
+recording and AI come in later steps. The recording buttons are disabled on
+purpose, so nothing pretends to work. I made components like NotesView so
+the owner's page and the shared page reuse the same code."
+
+TERMS TO REMEMBER
+- Component: a reusable piece of the screen.
+- State: what a component remembers (like the chosen source).
+- Route / page: a web address that shows a screen (/record, /meetings/1).
+- Tailwind CSS: a way to style by adding short class names like "p-4".
+- Server vs client component: server ones render on the server; client ones
+  (marked "use client") run in the browser and can remember state/clicks.
+
+WHAT TO SAY IF IT DOES NOT WORK
+"This step is only the user interface. The meetings are sample data and the
+Start recording button is disabled on purpose, because real recording is
+the next step. We did not fake any recording or transcript."
+
+HOW TO RUN IT
+  npm run dev        then open http://localhost:3000
+Pages to click through:
+  /                  dashboard
+  /record            choose Microphone or Browser tab
+  /record/live       recording screen (buttons disabled for now)
+  /meetings/sample-1 notes page
+  /s/demo            public read-only page (demo)
+  /s/anything-else   "link not valid" state
+
+=====================================================================
+PHASE 2 — MICROPHONE AND BROWSER TAB RECORDING
+=====================================================================
+
+MENTOR CHECK — QUESTIONS I MAY BE ASKED
+
+Q: What is a browser API?
+A: It is a built-in feature of the browser that our code can call, like a
+   ready-made tool. Vinxa uses browser APIs to reach the microphone and to
+   share a tab, so we don't need to install anything.
+
+Q: What does getUserMedia do?
+A: It asks the user for permission to use the microphone, and then gives us
+   the live sound. Vinxa uses it when you pick "Microphone".
+
+Q: What does getDisplayMedia do?
+A: It opens the browser's "choose what to share" window. If the user picks
+   a tab and turns on "Share tab audio", we get that tab's sound. Vinxa uses
+   it for "Browser tab".
+
+Q: What is MediaRecorder?
+A: It takes a live sound stream and cuts it into small pieces of audio.
+   Vinxa asks for a piece every quarter of a second, so later we can send
+   the pieces for live transcription.
+
+Q: Why do we ask permission before recording?
+A: For privacy. The browser makes the user say yes, so nobody can be
+   recorded secretly. If they say no, we show a clear message.
+
+Q: Why do you stop every track when recording ends?
+A: A "track" is one live feed (like the mic). If we don't stop it, the mic
+   stays on. Vinxa stops all tracks so the mic light and the sharing bar
+   turn off.
+
+ONE-MINUTE EXPLANATION
+"In this step Vinxa captures real audio. For the microphone I use
+getUserMedia, and for a browser tab I use getDisplayMedia. The sound goes
+into MediaRecorder, which cuts it into small chunks every 250 ms. There is a
+red pulsing indicator and a timer so the user always knows it's recording.
+When the user stops, or clicks the browser's own 'Stop sharing' button, I
+stop the recorder and every track so the mic is released. A flag stops the
+user from starting two recordings at once. Transcription is not connected
+yet; the screen shows how many KB of real audio were captured."
+
+TERMS TO REMEMBER
+- Permission prompt: the browser's popup asking "allow microphone?".
+- MediaStream: the live sound (or video) coming from the mic or tab.
+- Track: one feed inside a stream; we stop each one on Stop.
+- Chunk: a small piece of recorded audio (every 250 ms).
+- Hook (useAudioRecorder): a reusable function holding React logic/state.
+
+WHAT TO SAY IF IT DOES NOT WORK
+"Recording uses browser permissions, so it works on desktop Chrome or Edge
+only after the user allows it. For tab audio the user must pick a tab and
+tick 'Share tab audio'; otherwise we show a message saying no audio was
+shared. At this step the audio is only captured, not saved or transcribed.
+That comes next."
+
+HOW TO TEST (run: npm run dev, open http://localhost:3000/record)
+1. Microphone: choose Microphone > Continue > Start recording > Allow.
+   Expect red pulsing dot, timer counting, KB number growing.
+2. Permission denied: block the mic in the address-bar lock icon, click
+   Start. Expect a red message about denied permission.
+3. Stop: click Stop. Expect "Stopped" and the browser mic indicator gone.
+4. Repeated recording: click "Record again" a few times. Each should work
+   and the timer should restart from 00:00.
+5. Tab: choose Browser tab > Start. Pick a Chrome Tab with sound, tick
+   "Share tab audio". Expect it to record. Try again WITHOUT ticking the
+   box: expect "No audio was shared".
+6. Browser's own stop: while sharing a tab, click Chrome's "Stop sharing".
+   Expect Vinxa to switch to "Stopped" by itself.
+7. Double click Start quickly: expect only one recording.
+(Note: localhost counts as a secure page, so the mic works there.)
+
+=====================================================================
+PHASE 3 — REAL LIVE TRANSCRIPTION (Deepgram)
+=====================================================================
+
+DATA FLOW (simple)
+ 1. You click Start and allow the mic (or pick a tab).
+ 2. The browser asks OUR server (/api/deepgram-token) for a temporary
+    token. Our server uses the secret DEEPGRAM_API_KEY, gets a 60-second
+    token from Deepgram, and sends back ONLY the token.
+ 3. The browser opens a WebSocket to Deepgram using that token.
+ 4. MediaRecorder sends a small piece of audio every 250 ms over the
+    WebSocket.
+ 5. Deepgram sends back text: "interim" (draft) and "final" (locked in).
+ 6. Vinxa shows drafts in grey italics, and adds final text as lines with
+    a timestamp and speaker label.
+ 7. On Stop, Vinxa tells Deepgram "CloseStream" so the last words arrive.
+
+MENTOR CHECK — QUESTIONS I MAY BE ASKED
+
+Q: What is speech-to-text?
+A: Software that listens to audio and writes the words. Vinxa uses Deepgram
+   for this.
+
+Q: What is streaming transcription?
+A: The audio is sent in small pieces WHILE the person is talking, and text
+   comes back right away. Uploading a whole file after the call would not
+   be live.
+
+Q: What is the difference between interim and final text?
+A: Interim is a quick draft that can still change. Final is locked in and
+   will not change. Vinxa shows interim in grey and saves only final lines,
+   so there are no duplicates.
+
+Q: What is a WebSocket?
+A: A connection that stays open so both sides can send messages any time.
+   Vinxa sends audio up and Deepgram sends text down on the same
+   connection.
+
+Q: What is a timestamp?
+A: The time in the recording when something was said. Example: 01:25 means
+   one minute twenty-five seconds after we pressed Start. It comes from
+   Deepgram's word timings.
+
+Q: What does speaker identification (diarization) mean?
+A: Working out who is speaking, so lines are labelled Speaker 1, Speaker 2.
+   It tells voices apart but does not know real names.
+
+Q: Why a temporary token and not the API key in the browser?
+A: Anything in the browser can be copied. The real key stays on our
+   server. The token only works for 60 seconds, so a leaked one is almost
+   useless.
+
+ONE-MINUTE EXPLANATION
+"When the user clicks Start, our server uses the secret Deepgram key to get
+a short-lived token. The browser uses it to open a WebSocket to Deepgram
+and sends 250 ms pieces of audio. Deepgram sends back draft text and final
+text. I show the draft in grey and add the final text as lines with a
+timestamp and a speaker label. I skip duplicates, and when the user stops I
+close the stream properly so the last words are not lost. I also measure
+the real delay on screen. The target is under 2 seconds, but I report the
+number I actually measure."
+
+TERMS TO REMEMBER
+- WebSocket: a connection that stays open for two-way messages.
+- Streaming: sending small pieces continuously instead of one big file.
+- Interim vs final: draft text vs locked-in text.
+- Diarization: labelling who spoke.
+- Environment variable: a secret setting (DEEPGRAM_API_KEY) kept on the server.
+
+WHAT TO SAY IF IT DOES NOT WORK
+"Live transcription needs a Deepgram API key in the server's .env.local
+file, plus internet access. If the key is missing or wrong, Vinxa shows a
+clear error and does not show any fake text. Speaker labels come from
+Deepgram's diarization, which is best-effort: with one speaker it says
+Speaker 1, and it can mix up voices on short or noisy audio. The lag on
+screen is what we measured, not a guarantee."
+
+SETUP (do this once)
+ 1. In the project folder create a file named  .env.local
+ 2. Put exactly one line in it:
+        DEEPGRAM_API_KEY=paste_your_key_here
+ 3. Stop the dev server (Ctrl+C) and run it again:  npm run dev
+    (Next.js only reads .env.local when it starts.)
+ 4. Open http://localhost:3000/record > Microphone > Continue > Start.
+ Never paste the key into chat or into any code file.
+
+HOW TO TEST
+ - Speak a few sentences. Grey draft text should appear, then turn into
+   solid lines with 00:xx timestamps and "Speaker 1".
+ - Look at the "Measured lag" line under the buttons.
+ - Click Stop: status should go Finishing... then Finished, and the mic
+   indicator should disappear.
+ - Remove the key (or misspell it) and restart: Start should show a clear
+   "not configured" / "rejected" message, and nothing should be recorded.
+ - Tab test: share a YouTube tab with "Share tab audio" on; speech in the
+   video should be transcribed.
+ - Two people talking (or a video with two voices) should give Speaker 1
+   and Speaker 2.
+
+=====================================================================
+PHASE 3 UPDATE — SWITCHED FROM DEEPGRAM TO ASSEMBLYAI
+(This replaces the Deepgram parts of the Phase 3 section above.)
+=====================================================================
+
+WHY WE SWITCHED
+"Deepgram's console kept signing me out and the API key setup did not work,
+so we moved to AssemblyAI. We tested AssemblyAI from the command line first
+with real speech and it worked."
+
+WHAT CHANGED
+ - Key name is now ASSEMBLYAI_API_KEY in .env.local (server only).
+ - Token route is /api/assemblyai-token. The server gets a 60-second
+   temporary token and gives only the token to the browser.
+ - Audio format: AssemblyAI needs raw 16-bit audio at 16,000 samples a
+   second, not WebM. So MediaRecorder was replaced by the Web Audio API with
+   a small "AudioWorklet" (public/pcm-worklet.js) that converts the sound
+   and sends a piece every 100 ms.
+ - Messages: AssemblyAI sends "Turn" messages. end_of_turn=false is draft
+   (interim) text; end_of_turn=true is the final, formatted text and has a
+   speaker_label (A, B, ...). We show them as Speaker 1, Speaker 2.
+ - To stop: we send {"type":"Terminate"} and AssemblyAI finishes the last
+   turn and closes.
+
+WHAT WE ACTUALLY TESTED (command line, spoken test audio, two voices)
+ - Token request: OK. WebSocket connection: OK.
+ - Draft text arrived about 0.2 s after speech started.
+ - Final lines arrived with punctuation; two different voices were labelled
+   A and B. Terminate closed the session cleanly.
+ NOT tested yet: the browser microphone/tab path and the on-screen UI. You
+ need to test that.
+
+MENTOR CHECK — EXTRA QUESTIONS
+
+Q: Why did the audio format change from WebM to PCM?
+A: Each speech service accepts certain formats. AssemblyAI's live service
+   wants raw PCM at 16 kHz, so we convert the microphone sound to that
+   before sending it.
+
+Q: What is an AudioWorklet?
+A: A small piece of code the browser runs on its audio thread. Ours takes
+   the live sound numbers, turns them into 16-bit whole numbers, and hands
+   them over every 100 ms.
+
+Q: What is PCM?
+A: The simplest form of digital sound: just a long list of numbers that say
+   how loud the sound is at each moment.
+
+Q: How are speakers identified?
+A: AssemblyAI listens to voice differences and labels turns A, B, and so
+   on. Very short turns may come back as "PENDING", and we show those as
+   "Speaker (not detected)" instead of guessing.
+
+TERMS TO REMEMBER (extra)
+- PCM: raw digital sound as a list of numbers.
+- Sample rate: how many sound numbers per second (16,000 here).
+- AudioWorklet: browser code that processes live sound.
+- Turn: one stretch of a person speaking.
+- Terminate: our message that says "we are done, finish up".
+
+WHAT TO SAY IF IT DOES NOT WORK
+"Live transcription needs the AssemblyAI key in .env.local and an internet
+connection. If the key is missing or wrong, Vinxa shows a clear error and
+no fake text. Speaker labels are best-effort: short or overlapping speech
+may show as 'not detected'. The delay shown on screen is measured, not
+guaranteed."
+
+HOW TO TEST
+ 1. Restart the dev server (npm run dev) so the new key is loaded.
+ 2. Open http://localhost:3000/record > Microphone > Continue > Start.
+ 3. Allow the mic and speak a few sentences. Grey draft text should appear,
+    then become solid lines with 00:xx timestamps and a speaker label.
+ 4. Check the "Measured lag" line (target: under 2 s; report the real
+    number).
+ 5. Click Stop: status goes Finishing... then Finished; the mic indicator
+    in the browser tab should disappear.
+ 6. Tab test: share a YouTube tab with "Share tab audio" turned on.
+
+=====================================================================
+PHASE 4 — AI MEETING NOTES (Gemini + local storage)
+=====================================================================
+
+FLOW (simple)
+ 1. You click "Stop & generate notes".
+ 2. Vinxa finishes the AssemblyAI stream and waits for the last final words.
+ 3. If the transcript is empty or too short (under 20 characters), Vinxa
+    shows a helpful message and does not call the AI.
+ 4. Vinxa saves the meeting and transcript FIRST on our server
+    (data/meetings.json via POST /api/meetings) so nothing is lost even if
+    the AI fails.
+ 5. The server sends the transcript to Gemini (gemini-3.5-flash-lite) using the
+    secret GEMINI_API_KEY and asks for structured JSON (title, summary,
+    decisions, actionItems).
+ 6. Our server validates the JSON and replaces any missing owner, due date,
+    or decision with "Not specified".
+ 7. Vinxa opens the completed notes page (/meetings/[id]). If AI failed,
+    your transcript is still saved there with a "Retry generating notes"
+    button.
+
+MENTOR CHECK — QUESTIONS I MAY BE ASKED
+
+Q: What is an LLM?
+A: LLM stands for Large Language Model — an AI that understands and writes
+   human language. Vinxa sends the meeting transcript to Gemini (an LLM) to
+   write a short summary, decisions, and action items.
+
+Q: Why do we generate notes after the call instead of during the call?
+A: Decisions and action items often get changed or clarified later in the
+   meeting. Waiting until the user clicks Stop lets the AI read the full
+   transcript once and produce accurate, clean notes.
+
+Q: What is an API?
+A: An API is a structured way for two programs to talk to each other. Our
+   browser calls Vinxa's backend API (/api/meetings), and our backend calls
+   Gemini's API to generate notes.
+
+Q: What is JSON?
+A: JSON is a simple text format for structured data using key-value pairs
+   and lists. We tell Gemini to reply in JSON so our code can cleanly put
+   summary, decisions, and action items into separate cards.
+
+Q: How do we avoid made-up action items?
+A: Two ways: first, our prompt tells the AI to use ONLY facts from the
+   transcript and never guess owners or dates. Second, our server validates
+   the JSON and fills any missing owner, due date, or decision with
+   "Not specified".
+
+Q: What happens if the AI call fails?
+A: Because we save the transcript to our server BEFORE calling the AI, the
+   transcript is never lost. The notes page shows the error, displays the
+   full transcript, and gives a "Retry generating notes" button.
+
+ONE-MINUTE EXPLANATION
+"When the user clicks Stop, Vinxa waits for the final transcript lines from
+AssemblyAI. If the recording was too short, we tell the user instead of
+wasting an AI call. Otherwise, our server saves the transcript first into a
+local JSON file so it cannot be lost. Then our server sends the transcript
+to Google's Gemini API using a server-side secret key and requests
+structured JSON with a title, summary, decisions, and action items. We
+strictly validate the JSON and show 'Not specified' whenever the call did
+not mention an owner, due date, or decision. Finally, the user lands on the
+completed notes page — or if the AI failed, they still see their saved
+transcript and can click Retry."
+
+TERMS TO REMEMBER
+- LLM: Large Language Model — AI that reads and summarizes text (Gemini).
+- API: a defined address and format for two programs to talk.
+- JSON: structured text format (objects and lists) that code can read reliably.
+- Schema validation: checking that the AI's JSON has the exact fields we expect.
+- Fallback ("Not specified"): an honest placeholder when data is missing.
+
+WHAT TO SAY IF IT DOES NOT WORK
+"AI note generation needs a GEMINI_API_KEY in .env.local on the server. If
+the key is missing or the AI service has an error, Vinxa never loses the
+recording: it saves the transcript first, shows the exact error, and lets
+you click Retry once the key is added."
+
+SETUP (to enable AI notes)
+ 1. Get a free Gemini API key at https://aistudio.google.com/
+ 2. Open .env.local and add a second line:
+        GEMINI_API_KEY=paste_your_gemini_key_here
+ 3. Restart the dev server (Ctrl+C, then npm run dev).
+
+HOW TO TEST
+ 1. Open http://localhost:3000/record > Microphone > Continue > Start.
+ 2. Say something with a decision and an action item, for example:
+    "Let's ship the onboarding update next Friday. Riya will fix the login
+    bug before Thursday."
+ 3. Click "Stop & generate notes".
+ 4. You should see "Saving transcript…" then "Generating AI notes…", and
+    then land on /meetings/mtg-xxxx with the Summary, Decisions, Action
+    Items, and Transcript.
+ 5. Go back to the Dashboard (/) — your recorded meeting should appear
+    under "Recorded meetings".
+ 6. Too-short test: start recording, say one word or stay silent, click
+    Stop — expect a helpful "too short / no speech" message.
+ 7. Failure/Retry test: if GEMINI_API_KEY is not added yet, you will still
+    land on /meetings/mtg-xxxx with your saved transcript and a yellow
+    banner with "Retry generating notes". Add the key, restart npm run dev,
+    and click Retry!
+
+=====================================================================
+PHASE 5 — SHAREABLE READ-ONLY NOTES
+=====================================================================
+
+HOW IT WORKS (simple)
+ 1. On a completed meeting's notes page (/meetings/[id]), you click
+    "Share read-only link".
+ 2. Our server (POST /api/meetings/[id]/share) creates a random 32-character
+    secret token using Node's crypto.randomBytes(24), saves it on that
+    meeting, and returns /s/<token>.
+ 3. Vinxa copies the full URL to your clipboard and shows "✓ Link copied!".
+ 4. When someone opens /s/<token> (even in an incognito window), the server
+    checks the token and returns ONLY that single meeting's public notes
+    and transcript — no internal IDs, no API keys, and no edit/delete
+    buttons or routes.
+ 5. Any wrong or random link shows a clean "This link is not valid" page.
+
+MENTOR CHECK — QUESTIONS I MAY BE ASKED
+
+Q: What is a URL?
+A: A URL is the web address of a page, like http://localhost:3000/s/abc123.
+   It tells the browser which server and which exact page to open.
+
+Q: What is a share token?
+A: A long, random string of letters and numbers created by our server and
+   attached to one meeting. Anyone with that link can view that meeting's
+   notes without logging in.
+
+Q: What does read-only mean?
+A: Visitors can read the summary, decisions, action items, and transcript,
+   but they cannot change or delete anything. Vinxa's /s/[token] page has
+   no edit buttons and no backend endpoint to modify data from a token.
+
+Q: Why should a share link be hard to guess?
+A: If links used simple numbers like /s/1 or /s/2, anyone could change the
+   number and read other people's private meetings. We use 192 bits of
+   cryptographic randomness (crypto.randomBytes) so nobody can guess it.
+
+Q: What is the difference between frontend and backend access control?
+A: Frontend control just hides buttons in the browser, which someone could
+   bypass. Backend control happens on the server: our server validates the
+   token and only sends back the public fields for that one meeting, never
+   internal IDs, API keys, or other meetings.
+
+ONE-MINUTE EXPLANATION
+"When a user wants to share meeting notes, they click 'Share read-only
+link'. Our backend generates a cryptographically random 32-character token
+and saves it with that meeting, then copies the link to the clipboard. When
+a teammate opens /s/<token> in any browser — even incognito — our server
+validates the token and sends back ONLY that meeting's notes and transcript,
+stripping out internal IDs and never exposing API keys. There are no edit or
+delete controls on the shared page, and invalid links show a clean not-found
+message."
+
+TERMS TO REMEMBER
+- URL: the web address of a page.
+- Share token: a random secret string in the URL that grants view access.
+- Read-only: view-only access; no editing or deleting allowed.
+- Cryptographic randomness: unpredictable numbers from Node's crypto module.
+- Backend access control: security checks enforced on the server, not just
+  hiding buttons in the UI.
+
+WHAT TO SAY IF IT DOES NOT WORK
+"For the hackathon, Vinxa does not have full user accounts or login yet, so
+anyone who can reach the local app can create a share link, and anyone who
+has the share link can view that meeting. In production we would add user
+authentication, ownership checks on link creation, and an option to revoke
+or expire links. Also, on localhost, the link works on your own computer;
+to share with another laptop, the app needs to be deployed to a public URL."
+
+HOW TO TEST
+ 1. Open one of your recorded meetings from the Dashboard (e.g.
+    http://localhost:3000/meetings/mtg-f321bab5bbde).
+ 2. Click "Share read-only link" — expect "✓ Link copied!" and a link
+    starting with /s/...
+ 3. Open a Chrome/Edge Incognito (Private) window and paste the copied URL.
+ 4. Expect to see ONLY the meeting title, date, duration, Summary,
+    Decisions, Action Items, and Transcript, with a "Read-only shared notes"
+    badge and NO sidebar or edit/delete buttons.
+ 5. Change one letter in the URL and press Enter — expect "This link is
+    not valid".
+
+=====================================================================
+PHASE 6 — UNIQUE FEATURE: MEETING HIGHLIGHTS
+=====================================================================
+
+HOW IT WORKS (simple)
+ 1. While recording, an optional label box and the "★ Highlight moment"
+    button become active.
+ 2. Clicking the button (or pressing Enter in the label box) saves the
+    current recording timer value (like "00:14") and the label (or
+    "Highlighted moment" if left blank) into a list on screen.
+ 3. When you click "Stop & generate notes", Vinxa sends those highlights
+    along with the transcript to POST /api/meetings so they are saved in
+    data/meetings.json.
+ 4. On the notes page (and on the public read-only share page!), each
+    highlight appears as a clickable pill.
+ 5. Clicking a highlight converts its "mm:ss" time into seconds, finds the
+    transcript line with the closest timestamp, smoothly scrolls to that
+    line, and flashes it in soft amber.
+
+MENTOR CHECK — QUESTIONS I MAY BE ASKED
+
+Q: What is an event handler?
+A: A function that runs when the user does something, like clicking a
+   button or pressing Enter. In Vinxa, handleHighlight() is the event
+   handler that runs when you click "Highlight moment".
+
+Q: How does a button click trigger code?
+A: We connect the button's onClick prop to our function (onClick={handleHighlight}).
+   Whenever the user clicks that button in the browser, React calls that
+   function immediately.
+
+Q: How do we save a timestamp?
+A: While recording, our timer already counts elapsed seconds (elapsedSec).
+   When you click Highlight, we format that number as "mm:ss" (e.g., 00:18),
+   store it in an array with your label, and save that array inside the
+   meeting JSON when recording ends.
+
+Q: How does the highlight find the matching transcript line?
+A: We convert both the highlight's timestamp and every transcript line's
+   timestamp from "mm:ss" into total seconds, find the line with the
+   smallest time difference, and call scrollIntoView() on that row.
+
+ONE-MINUTE EXPLANATION
+"During a live call, a user can click 'Highlight moment' — and optionally
+type a short label like 'Key decision' — to bookmark an important second
+without interrupting the recording. Vinxa captures the current elapsed
+timestamp, saves all highlights alongside the transcript when the call
+ends, and displays them as clickable pills on both the owner's notes page
+and the read-only shared link. Clicking any highlight finds the nearest
+timestamped transcript line, smoothly scrolls right to it, and flashes the
+row in amber. We clearly state that it jumps to the transcript position
+since we do not store raw audio playback."
+
+TERMS TO REMEMBER
+- Event handler: a function that runs when a user clicks or types.
+- onClick: the React prop that links a button click to an event handler.
+- Ref (useRef): a way to keep a direct reference to a DOM element (so we
+  can scroll to a specific transcript row) or a latest value.
+- scrollIntoView: a built-in browser function that smoothly scrolls a page
+  element into view.
+- Timestamp matching: comparing two times in seconds to find the closest
+  transcript line.
+
+WHAT TO SAY IF IT DOES NOT WORK
+"Highlights jump to the closest transcript line by timestamp rather than
+playing back audio, because Vinxa streams audio live for transcription and
+does not store audio files. If a highlight is clicked during a long pause,
+it jumps to the nearest spoken line."
+
+HOW TO TEST
+ 1. Open http://localhost:3000/record > Microphone > Continue > Start.
+ 2. Speak a sentence, type "Launch date" in the label box (or leave it
+    blank), and click "★ Highlight moment" — expect an amber pill like
+    "00:08 Launch date" to appear right away.
+ 3. Speak another sentence, mark a second highlight, and click "Stop &
+    generate notes".
+ 4. On the notes page, click each highlight pill — expect the page to
+    smoothly scroll to the matching transcript line and flash it amber.
+ 5. Also test clicking highlights on the sample meeting (/meetings/sample-1)
+    and on a shared read-only link (/s/<token>).
+
+=====================================================================
+PHASE 7 — FINAL TESTING, DEMO SCRIPT & PRESENTATION KIT
+=====================================================================
+
+1) 60–90 SECOND DEMO SCRIPT (say this while clicking)
+---------------------------------------------------------------------
+[0:00–0:10] Dashboard (http://localhost:3000)
+"Hi! This is Vinxa — a zero-install browser app for team leads on
+back-to-back calls. Here on the dashboard you can see how many meetings
+I've recorded, transcript previews, and clearly labeled sample data."
+
+[0:10–0:20] Source selection (/record)
+"I click New Recording. I can capture either my Microphone or a shared
+Browser Tab like Google Meet or Zoom Web — no desktop install or bot
+joining the call. Let's pick Microphone and hit Continue."
+
+[0:20–0:45] Live recording + Highlights (/record/live)
+"I hit Start recording and allow the mic. As I speak, Vinxa streams raw
+16 kHz audio over a WebSocket and shows draft words in grey before locking
+them in with timestamps and speaker labels. Notice the measured lag right
+here. Say we make an important decision: 'Let's ship the onboarding update
+next Friday, and Riya will fix the login bug by Thursday.' I click Highlight
+moment to bookmark that exact second."
+
+[0:45–1:00] AI Notes + Jump to Highlight (/meetings/mtg-...)
+"Now I click Stop & generate notes. Vinxa finishes the stream, saves the
+transcript first so nothing is lost, and asks Gemini for structured JSON
+notes. Seconds later we have a clean Summary, Decisions, Action Items with
+'Not specified' for anything not mentioned, and our clickable Highlight —
+clicking it jumps straight to that line in the transcript."
+
+[1:00–1:20] Read-Only Share Link (Incognito window)
+"Finally, I click Share read-only link. The server creates a random
+32-character token and copies the link. When I open it in an Incognito
+window, my teammate sees only the notes and transcript — no edit buttons,
+no internal IDs, and changing a character shows an invalid-link screen.
+That's Vinxa!"
+
+2) SIMPLE ARCHITECTURE EXPLANATION (30 seconds)
+---------------------------------------------------------------------
+"Vinxa is a single Next.js + TypeScript + Tailwind app. In the browser, we
+capture audio from the microphone or a shared tab and convert it to 16 kHz
+PCM with an AudioWorklet. Our backend holds both secret keys: it issues a
+60-second temporary AssemblyAI token for the live transcription WebSocket,
+saves the finished transcript locally, calls Gemini for validated JSON
+notes, and generates random 32-character tokens for read-only sharing."
+
+3) FIVE LIKELY MENTOR QUESTIONS & EASY ANSWERS
+---------------------------------------------------------------------
+Q1: How do you keep your API keys safe?
+A1: Both ASSEMBLYAI_API_KEY and GEMINI_API_KEY live only in .env.local on
+    the server. For live transcription, our backend fetches a 60-second
+    temporary token so the real key never touches the browser.
+
+Q2: How do you make sure the AI doesn't make up action items or owners?
+A2: We force Gemini to return a strict JSON schema, instruct it to use only
+    facts from the transcript, and validate the JSON on our server so any
+    missing owner, due date, or decision becomes "Not specified".
+
+Q3: What happens if the AI fails or the internet drops right after a call?
+A3: We save the transcript to our server BEFORE calling Gemini. If AI note
+    generation fails, the user still lands on their saved transcript with a
+    "Retry generating notes" button.
+
+Q4: Why did you use an AudioWorklet instead of MediaRecorder?
+A4: AssemblyAI's live streaming API expects raw 16-bit PCM audio at 16 kHz.
+    MediaRecorder outputs compressed WebM, so a tiny AudioWorklet converts
+    the live audio cleanly every 100 ms.
+
+Q5: What are the current limitations of your hackathon build?
+A5: Three honest ones: we use local JSON storage instead of a database,
+    there is no user login yet (share links rely on unguessable random
+    tokens), and highlights jump to the transcript line rather than playing
+    back stored audio.
+
+4) GENUINELY WORKING FEATURES
+---------------------------------------------------------------------
+ - Real microphone recording (getUserMedia) + browser-tab audio capture
+   (getDisplayMedia) with permission/error states and full track cleanup.
+ - Real live streaming transcription (AssemblyAI v3 multilingual) with
+   interim vs. final text, timestamps, speaker diarization, duplicate
+   protection, and measured approximate lag.
+ - Real AI meeting notes (Gemini 3.5 Flash Lite) with validated JSON
+   summary, decisions, action items, "Not specified" fallbacks, save-first
+   transcript protection, and Retry on failure.
+ - Real read-only share links (/s/[token]) with 32-char random server
+   tokens, copy feedback, sanitized public output, and invalid-link page.
+ - Real Meeting Highlights: live bookmarking during recording + jump-and-
+   flash to the matching transcript line on both notes and shared pages.
+ - Dashboard with real recorded meeting stats, overviews, and previews.
+
+5) PARTIAL / DEMO-ONLY / NOT BUILT (be honest if asked)
+---------------------------------------------------------------------
+ - Sample meetings on the dashboard (sample-1, sample-2, /s/demo) are
+   demo-only and clearly labeled "Sample data".
+ - Browser-tab audio needs a quick manual test by you in Chrome/Edge
+   (e.g., sharing a YouTube tab with "Share tab audio" checked).
+ - Spoken Hindi may transcribe in Urdu script under auto-detection, though
+   Gemini summarizes accurately in English.
+ - Stretch goals NOT built (intentionally skipped to polish the core):
+   Q&A across past meetings, Azure DevOps / Jira webhooks.
+
+=====================================================================
+UI POLISH & REAL VOICE METER UPGRADE
+=====================================================================
+
+WHAT WE UPGRADED
+ - SaaS Sidebar (AppShell.tsx): highlights the active route using
+   usePathname(), adds inline SVG icons (Icons.tsx), and shows a quick
+   Start Recording card.
+ - Dashboard (page.tsx + MeetingsExplorer.tsx): dark navy hero banner, 4
+   icon stat cards (Meetings, Transcript lines, Action items, Highlights),
+   and instant search across meeting titles, summaries, and spoken text.
+ - Live Recording Studio (RecordingPanel.tsx + useAudioRecorder.ts): dark
+   studio console bar while recording, a REAL 10-bar voice level meter
+   computed from the actual 16-bit PCM audio samples (not a fake animation),
+   and color-coded speaker avatars (S1, S2, ...).
+ - Notes & Shared View (NotesView.tsx): Executive Summary with 1-click
+   "Copy notes (Markdown)" for Slack/Teams/Email, searchable transcript
+   filter, and styled Decisions / Action Items / Highlights cards.
+
+MENTOR CHECK — QUESTIONS I MAY BE ASKED
+
+Q: Is the voice equalizer bar during recording real or just a CSS animation?
+A: It is 100% real. Every 100 ms our AudioWorklet sends 16-bit PCM audio
+   samples, and we calculate the Root Mean Square (RMS) loudness of those
+   numbers so the bars jump only when real sound comes through the mic or tab.
+
+Q: Why did you build your own SVG icons instead of installing an icon library?
+A: Keeping a small Icons.tsx file avoids extra npm dependencies, keeps the
+   page fast, and gives Vinxa a clean, consistent look.
+
+Q: How does the Dashboard search work so fast?
+A: MeetingsExplorer.tsx filters the loaded meetings array right in the
+   browser as you type, checking each meeting's title, summary, and
+   transcript lines without needing a server call on every keystroke.
+
+Q: Why add a "Copy notes (Markdown)" button?
+A: Our user story is a team lead on back-to-back calls. Copying clean
+   Markdown lets them paste the summary, decisions, and action items straight
+   into Slack, Microsoft Teams, or email in one click.
+
+ONE-MINUTE EXPLANATION
+"We upgraded Vinxa's interface into a modern SaaS workspace without adding
+any external UI libraries. The sidebar highlights your active page, the
+dashboard lets you search across titles, summaries, and transcripts, and the
+recording studio transforms into a dark console with a real 10-bar voice
+meter driven by the actual PCM audio loudness. On the notes page, we added
+color-coded speaker avatars, a transcript filter, and one-click Copy as
+Markdown so a team lead can paste notes into Slack or Teams immediately."
+
+TERMS TO REMEMBER
+- RMS (Root Mean Square): a simple math formula to measure the average
+  loudness of sound samples.
+- usePathname: a Next.js hook that tells a client component which URL page
+  is currently open so we can highlight the active menu item.
+- Client-side filtering: searching an array already in browser memory for
+  instant results.
+- Markdown: plain text formatting (# headings, - bullets) supported by
+  Slack, Notion, GitHub, and Teams.
+
+WHAT TO SAY IF IT DOES NOT WORK
+"The voice meter reflects real audio loudness from the selected mic or
+shared tab — if the room or tab is silent, the bars stay flat on purpose."
+
+=====================================================================
+WHAT MAKES VINXA UNIQUE (HOW TO PITCH IT TO JUDGES / MENTORS)
+=====================================================================
+
+1. Live "Highlight Moment" -> Jump-to-Transcript (Product Differentiator)
+   During a call, you can click "★ Highlight moment" (with an optional quick
+   tag like "Key decision") to bookmark the exact second without losing focus.
+   On both your notes page and the shared read-only link, clicking that pill
+   smoothly scrolls to and flashes the matching transcript line.
+
+2. Zero-Bot, Zero-Install Browser Tab + Mic Capture
+   Most meeting tools (like Otter/Fireflies) force an awkward "AI Bot" to join
+   your Zoom/Meet call or require a desktop install. Vinxa captures tab audio
+   directly in Chrome/Edge via getDisplayMedia + a 16 kHz PCM AudioWorklet —
+   no install, no extension, and no bot in the participant list.
+
+3. True Live Streaming + Real Audio/Latency Telemetry (Not Post-Call Upload)
+   Many hackathon apps record a whole file and transcribe it after the call.
+   Vinxa streams 100 ms PCM chunks live over a WebSocket using 60-second
+   server-issued temporary tokens, shows live voice RMS levels, separates
+   draft vs. final diarized turns, and measures real stream lag on screen.
+
+4. Save-First Reliability + Zero-Hallucination Guardrails
+   Vinxa saves the transcript to the server BEFORE calling Gemini, so an AI
+   hiccup never loses your meeting (you get a 1-click Retry button). And our
+   JSON schema + server validator force "Not specified" instead of inventing
+   fake owners, dates, or decisions.
+
+5. Multilingual Speech -> Clean English Executive Notes
+   Speakers can talk or code-switch across languages (e.g., Hindi/Hinglish +
+   English) and Gemini still produces clean English summaries, decisions, and
+   action items ready to copy as Markdown or share via an unguessable link.
+
+=====================================================================
+STRETCH GOALS COMPLETED — ASK VINXA Q&A + JIRA / AZURE DEVOPS WEBHOOKS
+=====================================================================
+
+HOW THEY WORK (simple)
+ 1. Ask Questions of Past Meetings (/api/meetings/ask + AskMeetingsCard.tsx):
+    - On the Dashboard (across all meetings) or on a meeting page (single
+      meeting), you type a question like "What did we decide on pricing?".
+    - Our server loads your saved meeting transcripts and sends them with
+      your question to Gemini (gemini-3.5-flash-lite) using a strict JSON
+      schema ({ answer, citations }).
+    - Gemini is instructed to answer ONLY from the transcripts and say "That
+      was not mentioned" if absent. Citations render as clickable pills that
+      open the exact meeting.
+ 2. Send Action Items via Webhook (/api/meetings/[id]/webhook + WebhookSender.tsx):
+    - You paste an https:// webhook URL from Jira Automation, Azure DevOps /
+      Power Automate, Slack, or https://webhook.site (great for live demos!).
+    - Our server checks that the URL is a safe public HTTPS address (blocking
+      localhost/private IPs), sends the meeting's summary, decisions, and
+      actionItems as JSON, and reports the real HTTP status code returned.
+
+MENTOR CHECK — QUESTIONS I MAY BE ASKED
+
+Q: What is a webhook?
+A: A webhook is a special URL given by another app (like Jira, Azure DevOps,
+   or Slack) that waits to receive JSON data over HTTP POST. When you click
+   Send Webhook, Vinxa posts the meeting's action items to that URL so the
+   other tool can automatically create tickets or messages.
+
+Q: Why does your backend send the webhook instead of the browser?
+A: Two reasons: browsers block cross-domain POST requests to services like
+   Jira due to CORS security rules, and sending from our server lets us
+   validate that the URL is a safe public HTTPS endpoint first.
+
+Q: How does "Ask Vinxa" avoid making up answers about past meetings?
+A: Our server passes the actual saved transcripts into the Gemini prompt with
+   strict grounding rules ("use ONLY these records; if missing, say it was
+   not mentioned") and validates that every returned citation matches a real
+   meeting ID.
+
+Q: How can I demo the webhook to judges without a paid Jira account?
+A: Open https://webhook.site in another tab — it gives you a free instant
+   HTTPS URL. Paste that URL into Vinxa's Webhook box and click Send Webhook:
+   judges will see the structured Action Items JSON arrive live in under a
+   second!
+
+TERMS TO REMEMBER
+- Webhook: an HTTPS URL where one app pushes live event JSON to another app.
+- Grounding: forcing an AI to answer only from provided source documents
+  (your transcripts) instead of guessing.
+- CORS: browser rule that blocks web pages from directly calling outside
+  servers; solved by sending the webhook from our backend.
+- SSRF check: verifying a user-entered URL is public HTTPS and not pointing
+  at localhost or private internal servers.
+
+WHAT TO SAY IF IT DOES NOT WORK
+"Webhook delivery sends a standard JSON POST payload; to create actual Jira
+issues or Azure DevOps work items automatically, you connect it to a Jira
+Automation 'Incoming webhook' rule or an Azure Power Automate HTTP trigger
+that maps {{webhookData.actionItems}} to ticket fields."

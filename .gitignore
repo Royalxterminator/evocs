@@ -36,6 +36,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local saved meetings (Phase 4)
+/data
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
